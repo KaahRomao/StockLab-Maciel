@@ -125,7 +125,7 @@
   function render() {
     $('metric-products').textContent = number(data.products.length);
     $('metric-units').textContent    = number(data.products.reduce((sum, p) => sum + p.stock, 0));
-    $('metric-value').textContent    = money(data.products.reduce((sum, p) => sum + p.price, 0));
+    $('metric-value').textContent    = money( data.products.reduce((sum,p)=>sum+p.price*p.stock,0));
     $('metric-alerts').textContent   = number(data.products.filter(p => p.stock < 5).length);
 
     const low = data.products
