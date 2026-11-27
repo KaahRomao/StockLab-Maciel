@@ -245,13 +245,14 @@
       return;
     }
 
-    if (id) {
-      const p = data.products.find(x => x.id === id);
-      if (p) {
-        p.name = name;
-        p.sku = sku;
-        p.category = category;
-        p.stock = stock;
+  if (id) {
+    const p = data.products.find(x => x.id === id);
+    if (p) {
+      p.name = name;
+      p.sku = sku;
+      p.category = category;
+      p.stock = stock;
+      p.price = price;
       }
     }
     else {
