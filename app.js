@@ -312,6 +312,8 @@
       return;
     }
 
+    p.stock += type === 'entrada' ? quantity : -quantity;
+    
     data.movements.push({
       id: Math.max(0, ...data.movements.map(m => m.id)) + 1,
       product: p.name,
