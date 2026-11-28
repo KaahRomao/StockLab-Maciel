@@ -240,10 +240,15 @@
           price = Number($('input-price').value),
           stock = Number($('input-stock').value);
 
-    if (!name || !sku || !Number.isFinite(price) || !Number.isInteger(stock) || stock < 0) {
-      notify('Revise os campos do produto.');
-      return;
+  if (!name || !sku || !Number.isFinite(price) || !Number.isInteger(stock) || stock < 0) {
+    notify('Revise os campos do produto.');
+    return;
     }
+
+  if (data.products.some(x => x.id !== id && x.sku.toLowerCase() === sku.toLowerCase())) {
+        notify('Já existe um produto com este SKU.');
+    return;
+}
 
   if (id) {
     const p = data.products.find(x => x.id === id);
