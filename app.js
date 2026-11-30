@@ -116,7 +116,7 @@
 
   const status = p => p.stock === 0
     ? ['Sem estoque', 'zero']
-    : p.stock < 5
+    : p.stock < (p.min ?? 5)
       ? ['Estoque baixo', 'low']
       : ['Disponível', 'good'];
 
@@ -126,10 +126,10 @@
     $('metric-products').textContent = number(data.products.length);
     $('metric-units').textContent    = number(data.products.reduce((sum, p) => sum + p.stock, 0));
     $('metric-value').textContent    = money( data.products.reduce((sum,p)=>sum+p.price*p.stock,0));
-    $('metric-alerts').textContent   = number(data.products.filter(p => p.stock < 5).length);
+    $('metric-alerts').textContent   = number(data.products.filter(p => p.stock < (p.min ?? 5)).length);
 
     const low = data.products
-      .filter(p => p.stock < 5)
+      .filter(p => p.stock < (p.min ?? 5))
       .sort((a, b) => a.stock - b.stock);
 
     $('low-stock-list').innerHTML = low.length
@@ -164,12 +164,12 @@
   }
 
   function filtered() {
-    const query = $('search-input').value.trim();
+    const query = $('search-input').value.trim().toLowerCase();
     const cat = $('category-filter').value;
 
     return data.products.filter(p =>
       (!cat || p.category === cat) &&
-      (!query || p.name.includes(query) || p.sku.includes(query))
+      (!query || p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query))
     );
   }
 
@@ -199,17 +199,29 @@
       : '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
   }
 
+    function filteredMovements() {
+    const t = $('move-filter-type').value,
+          q = $('move-filter-product').value.trim().toLowerCase(),
+          d = $('move-filter-date').value;
+
+    return data.movements.filter(m =>
+      (!t || m.type === t) &&
+      (!q || m.product.toLowerCase().includes(q)) &&
+      (!d || new Date(m.date).toLocaleDateString('sv-SE') === d)
+    );
+  }
   function renderMovements() {
-    $('movement-table').innerHTML = data.movements.length
-      ? [...data.movements].reverse().map(m => `
+      $('movement-table').innerHTML = filteredMovements().length
+      ? [...filteredMovements()].reverse().map(m => `
           <tr>
             <td>${new Date(m.date).toLocaleString('pt-BR')}</td>
             <td><strong>${escape(m.product)}</strong></td>
             <td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td>
             <td>${number(m.quantity)}</td>
             <td>${escape(m.note || '—')}</td>
+            <td>${escape(m.user || '—')}</td>
           </tr>`).join('')
-      : '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
+       : '<tr><td colspan="6">Nenhuma movimentação encontrada.</td></tr>';
   }
 
   /* ---------- Produtos ---------- */
@@ -226,6 +238,7 @@
     $('input-category').value   = p?.category ?? 'Informática';
     $('input-price').value      = p?.price ?? '';
     $('input-stock').value      = p?.stock ?? '';
+    $('input-min').value        = p?.min ?? 5;
 
     $('product-dialog').showModal();
   }
@@ -238,9 +251,10 @@
           sku = $('input-sku').value.trim(),
           category = $('input-category').value,
           price = Number($('input-price').value),
-          stock = Number($('input-stock').value);
+          stock = Number($('input-stock').value),
+          min = Number($('input-min').value);
 
-  if (!name || !sku || !Number.isFinite(price) || !Number.isInteger(stock) || stock < 0) {
+    if (!name || !sku || !Number.isFinite(price) || !Number.isInteger(stock) || stock < 0 || !Number.isInteger(min) || min < 0) {
     notify('Revise os campos do produto.');
     return;
     }
@@ -258,6 +272,7 @@
       p.category = category;
       p.stock = stock;
       p.price = price;
+      p.min = min;
       }
     }
     else {
@@ -267,7 +282,8 @@
         sku,
         category,
         price,
-        stock
+        stock,
+        min
       });
     }
 
@@ -277,8 +293,12 @@
     notify(id ? 'Produto atualizado.' : 'Produto cadastrado.');
   }
 
-  function removeProduct(id) {
-    data.products = data.products.filter(p => p.id !== id);
+    function removeProduct(id) {
+    const p = data.products.find(x => x.id === id);
+
+    if (!p || !confirm('Excluir o produto "' + p.name + '"?')) return;
+
+    data.products = data.products.filter(x => x.id !== id);
     persist();
     render();
     notify('Produto excluído.');
@@ -306,9 +326,10 @@
           type = $('move-type').value,
           quantity = Number($('move-quantity').value),
           note = $('move-note').value.trim(),
+          user = $('move-user').value.trim(),
           p = data.products.find(x => x.id === id);
 
-    if (!p || !Number.isInteger(quantity) || quantity < 1) {
+      if (!p || !user || !Number.isInteger(quantity) || quantity < 1) {
       notify('Verifique os dados da movimentação.');
       return;
     }
@@ -326,6 +347,7 @@
       type,
       quantity,
       note,
+      user,
       date: new Date().toISOString()
     });
 
@@ -348,9 +370,7 @@
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
 
-    const a = document.createEp.stock += type === 'entrada' ? quantity : -quantity;
-    ;
-    lement('a');
+    const a = document.createElement('a');
     a.href = url;
     a.download = 'stocklab-produtos.csv';
     a.click();
@@ -381,6 +401,9 @@
 
   $('move-btn').addEventListener('click', openMovement);
   $('movement-form').addEventListener('submit', saveMovement);
+
+  ['move-filter-type', 'move-filter-product', 'move-filter-date']
+  .forEach(id => $(id).addEventListener('input', renderMovements));
 
   $('export-btn').addEventListener('click', exportCsv);
 

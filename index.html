@@ -56,7 +56,7 @@
 
         <section class="hero">
           <div>
-            <div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.4</div>
+            <div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div>
             <h1 id="page-title">Visão geral do estoque</h1>
             <p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p>
           </div>
@@ -175,6 +175,16 @@
               </div>
               <button class="button primary compact" id="move-btn">＋ Registrar movimentação</button>
             </div>
+            
+            <div class="filters">
+              <select id="move-filter-type" aria-label="Filtrar por operação">
+                <option value="">Todas as operações</option>
+                <option value="entrada">Entradas</option>
+                <option value="saida">Saídas</option>
+              </select>
+              <input id="move-filter-product" type="search" placeholder="Filtrar por produto" aria-label="Filtrar por produto">
+              <input id="move-filter-date" type="date" aria-label="Filtrar por data">
+            </div>
 
             <div class="table-wrap">
               <table>
@@ -185,6 +195,7 @@
                     <th>Operação</th>
                     <th>Quantidade</th>
                     <th>Observação</th>
+                    <th>Responsável</th>
                   </tr>
                 </thead>
                 <tbody id="movement-table"></tbody>
@@ -201,7 +212,7 @@
             <p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p>
 
             <div class="info-grid">
-              <div><b>Versão</b><span>1.4 (demonstração)</span></div>
+              <div><b>Versão</b><span>1.5 (demonstração)</span></div>
               <div><b>Armazenamento</b><span>Local neste navegador</span></div>
               <div><b>Público</b><span>Operadores e gestores</span></div>
               <div><b>Manutenção</b><span>Nova equipe de projeto</span></div>
@@ -210,6 +221,7 @@
             <h3>Solicitação da empresa</h3>
             <p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p>
 
+            <div class="note">Cópia de segurança: use Exportar CSV na aba Produtos antes de limpar o histórico do navegador. Os dados ficam só neste navegador.</div>
             <div class="note">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div>
           </div>
         </section>
@@ -252,6 +264,9 @@
         <label>Quantidade
           <input id="input-stock" type="number" step="1" min="0" required>
         </label>
+      <label>Estoque mínimo
+          <input id="input-min" type="number" step="1" min="0" required value="5">
+      </label>
       </div>
 
       <div class="dialog-actions">
@@ -284,6 +299,9 @@
         </label>
         <label>Quantidade
           <input id="move-quantity" type="number" min="1" step="1" required value="1">
+        </label>
+        <label class="full">Responsável
+          <input id="move-user" required maxlength="40" placeholder="Ex.: Maria">
         </label>
         <label class="full">Observação
           <input id="move-note" maxlength="80" placeholder="Ex.: Reposição do fornecedor">
