@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Minha conta | StockLab</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="auth.css">
+  <script src="auth.js" data-require-login></script>
+</head>
+
+<body>
+  <div class="layout">
+
+    <!-- ========== Barra lateral ========== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">S<span class="brand-dot">.</span></span>
+        <div>
+          <strong>StockLab</strong>
+          <small>Gestão simplificada</small>
+        </div>
+      </div>
+
+      <nav aria-label="Menu da conta" class="navigation">
+        <a class="nav-link" href="index.html"><span>←</span> Voltar ao painel</a>
+      </nav>
+
+      <p class="nav-caption" style="margin-top:28px">MINHA CONTA</p>
+
+      <nav aria-label="Seções da conta" class="navigation">
+        <a class="nav-link" href="#perfil"><span>☺</span> Perfil</a>
+        <a class="nav-link" href="#seguranca"><span>◈</span> Segurança</a>
+        <a class="nav-link" href="#sessao"><span>⇄</span> Sessão</a>
+        <a class="nav-link" href="#excluir"><span>✕</span> Excluir conta</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="mini-pulse"></div>
+        <div>
+          <strong>Ambiente local</strong>
+          <small>Dados neste navegador</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========== Conteúdo principal ========== -->
+    <div class="page">
+
+      <header class="topbar">
+        <div class="breadcrumbs">Workspace <span>/</span> <strong>Minha conta</strong></div>
+        <div class="top-right">
+          <span class="pill demo">● Demonstração</span>
+          <button class="text-button" id="logout-btn" type="button">Sair</button>
+          <a class="avatar" id="user-avatar" href="conta.html" title="Minha conta">SL</a>
+        </div>
+      </header>
+
+      <main class="main">
+
+        <section class="hero">
+          <div>
+            <div class="eyebrow">MINHA CONTA</div>
+            <h1>Configurações da conta</h1>
+            <p>Gerencie seus dados de acesso e a sessão neste navegador.</p>
+          </div>
+        </section>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <div class="settings-stack">
+
+          <!-- ---------- Perfil ---------- -->
+          <section class="panel" id="perfil">
+            <div class="panel-head">
+              <div>
+                <h2>Perfil</h2>
+                <p>Nome e e-mail usados para entrar e para identificar suas movimentações.</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <form id="profile-form" novalidate>
+                <div class="form-grid">
+                  <label>Nome completo
+                    <input name="name" id="profile-name" autocomplete="name" maxlength="60">
+                  </label>
+                  <label>E-mail
+                    <input name="email" id="profile-email" type="email" autocomplete="username">
+                  </label>
+                </div>
+                <p class="form-msg error hidden" role="alert"></p>
+                <div class="form-actions">
+                  <button class="button primary compact" type="submit">Salvar alterações</button>
+                </div>
+                <p class="meta" id="member-since"></p>
+              </form>
+            </div>
+          </section>
+
+          <!-- ---------- Segurança ---------- -->
+          <section class="panel" id="seguranca">
+            <div class="panel-head">
+              <div>
+                <h2>Segurança</h2>
+                <p>Altere a senha de acesso. Mínimo de 8 caracteres, com letras e números.</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <form id="password-form" novalidate>
+                <div class="form-grid">
+                  <label class="full">Senha atual
+                    <input name="currentPassword" type="password" data-password autocomplete="current-password">
+                  </label>
+                  <label class="full">Nova senha
+                    <input name="newPassword" type="password" data-password autocomplete="new-password">
+                  </label>
+                  <label class="full">Confirmar nova senha
+                    <input name="confirmPassword" type="password" data-password autocomplete="new-password">
+                  </label>
+                </div>
+                <div class="check-row">
+                  <label class="check"><input type="checkbox" data-toggle-password> Mostrar senhas</label>
+                </div>
+                <p class="form-msg error hidden" role="alert"></p>
+                <div class="form-actions">
+                  <button class="button primary compact" type="submit">Alterar senha</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- ---------- Sessão ---------- -->
+          <section class="panel" id="sessao">
+            <div class="panel-head">
+              <div>
+                <h2>Sessão</h2>
+                <p>Controle como o acesso é mantido neste navegador.</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <p class="session-info" id="session-info"></p>
+              <label class="check"><input type="checkbox" id="remember"> Manter conectado neste navegador</label>
+              <div class="form-actions">
+                <button class="button ghost compact" id="session-logout" type="button">Sair da conta</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- Excluir conta ---------- -->
+          <section class="panel danger-zone" id="excluir">
+            <div class="panel-head">
+              <div>
+                <h2>Excluir conta</h2>
+                <p>Remove esta conta deste navegador. Os produtos e as movimentações do estoque não são apagados.</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <form id="delete-form" novalidate>
+                <div class="form-grid">
+                  <label class="full">Confirme com a sua senha
+                    <input name="password" type="password" autocomplete="current-password">
+                  </label>
+                </div>
+                <p class="form-msg error hidden" role="alert"></p>
+                <div class="form-actions">
+                  <button class="button danger compact" type="submit">Excluir minha conta</button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <footer>StockLab © 2026 · Software fictício para atividade educacional</footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = id => document.getElementById(id);
+
+      let user = Auth.current();
+      if (!user) return;
+
+      let toastTimer;
+
+      function notify(message) {
+        const el = $('toast');
+        el.textContent = message;
+        el.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 3500);
+      }
+
+      function showUser() {
+        $('profile-name').value = user.name;
+        $('profile-email').value = user.email;
+        $('member-since').textContent = 'Conta criada em ' + new Date(user.createdAt).toLocaleDateString('pt-BR') + '.';
+        $('session-info').textContent = 'Conectado como ' + user.email + '.';
+        $('remember').checked = user.remember;
+        $('user-avatar').textContent = Auth.initials(user.name);
+        $('user-avatar').title = user.name + ' (' + user.email + ')';
+      }
+
+      async function handle(form, action, success) {
+        const error = form.querySelector('.form-msg');
+        const button = form.querySelector('button[type="submit"]');
+        const label = button.textContent;
+
+        error.classList.add('hidden');
+        button.disabled = true;
+        button.textContent = 'Aguarde...';
+
+        try {
+          await action(new FormData(form));
+          if (success) notify(success);
+        }
+        catch (e) {
+          error.textContent = e.message || 'Não foi possível concluir. Tente novamente.';
+          error.classList.remove('hidden');
+        }
+        finally {
+          if (document.contains(button)) {
+            button.disabled = false;
+            button.textContent = label;
+          }
+        }
+      }
+
+      $('profile-form').addEventListener('submit', event => {
+        event.preventDefault();
+
+        handle($('profile-form'), data => {
+          user = Auth.updateProfile({ name: data.get('name'), email: data.get('email') });
+          showUser();
+        }, 'Perfil atualizado.');
+      });
+
+      $('password-form').addEventListener('submit', event => {
+        event.preventDefault();
+
+        const form = $('password-form');
+
+        handle(form, async data => {
+          await Auth.changePassword({
+            currentPassword: data.get('currentPassword'),
+            newPassword: data.get('newPassword'),
+            confirmPassword: data.get('confirmPassword')
+          });
+
+          form.reset();
+        }, 'Senha alterada.');
+      });
+
+      $('delete-form').addEventListener('submit', event => {
+        event.preventDefault();
+
+        const form = $('delete-form');
+
+        if (!confirm('Excluir a sua conta? Esta ação não pode ser desfeita.')) return;
+
+        handle(form, async data => {
+          await Auth.deleteAccount({ password: data.get('password') });
+          location.replace('login.html');
+        });
+      });
+
+      $('remember').addEventListener('change', event => {
+        Auth.setRemember(event.target.checked);
+        notify(event.target.checked ? 'Você continuará conectado neste navegador.' : 'A sessão termina ao fechar o navegador.');
+      });
+
+      $('session-logout').addEventListener('click', () => {
+        Auth.signOut();
+        location.replace('login.html');
+      });
+
+      for (const box of document.querySelectorAll('[data-toggle-password]')) {
+        box.addEventListener('change', () => {
+          for (const input of box.closest('form').querySelectorAll('input[data-password]')) {
+            input.type = box.checked ? 'text' : 'password';
+          }
+        });
+      }
+
+      showUser();
+    })();
+  </script>
+</body>
+
+</html>

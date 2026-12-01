@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="light">
   <title>StockLab | Painel de estoque</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="auth.js" data-require-login></script>
   <script defer src="app.js"></script>
 </head>
 
@@ -48,7 +49,8 @@
         <div class="breadcrumbs">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div>
         <div class="top-right">
           <span class="pill demo">● Demonstração</span>
-          <span class="avatar">SL</span>
+          <button class="text-button" id="logout-btn" type="button">Sair</button>
+          <a class="avatar" id="user-avatar" href="conta.html" title="Minha conta" style="text-decoration:none">SL</a>
         </div>
       </header>
 

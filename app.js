@@ -313,6 +313,7 @@
     }
 
     $('movement-form').reset();
+    if (window.Auth?.current()) $('move-user').value = Auth.current().name;
     $('move-product').innerHTML = data.products
       .map(p => `<option value="${p.id}">${escape(p.name)} · ${escape(p.sku)}</option>`)
       .join('');
