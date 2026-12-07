@@ -40,15 +40,15 @@
     <section class="auth-panel">
       <div class="auth-card">
 
-        <div class="auth-tabs" role="tablist" aria-label="Acesso">
+        <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Acesso">
           <button type="button" role="tab" id="tab-login" aria-selected="true">Entrar</button>
-          <button type="button" role="tab" id="tab-register" aria-selected="false">Criar conta</button>
+          <button type="button" role="tab" id="tab-request" aria-selected="false">Solicitar acesso</button>
         </div>
 
         <h1 class="auth-title" id="auth-title">Bem-vindo de volta</h1>
         <p class="auth-sub" id="auth-sub">Entre com seu e-mail e senha para acessar o painel.</p>
 
-        <p class="form-msg info hidden" id="first-access">Ainda não há contas neste navegador. Use <strong>Criar conta</strong> para começar.</p>
+        <p class="form-msg info hidden" id="first-access">Primeiro acesso: crie a conta de <strong>administrador</strong>. Depois disso, novas pessoas pedem acesso e você aprova em <strong>Minha conta</strong>.</p>
 
         <!-- ---------- Entrar ---------- -->
         <form id="login-form" novalidate>
@@ -70,8 +70,43 @@
           <button class="button primary block" type="submit">Entrar</button>
         </form>
 
-        <!-- ---------- Criar conta ---------- -->
-        <form id="register-form" class="hidden" novalidate>
+        <!-- ---------- Solicitar acesso ---------- -->
+        <form id="request-form" class="hidden" novalidate>
+          <div class="form-grid">
+            <label>Nome completo
+              <input name="name" autocomplete="name" maxlength="60" placeholder="Ex.: Maria Souza">
+            </label>
+            <label>E-mail
+              <input name="email" type="email" autocomplete="username" placeholder="voce@empresa.com">
+            </label>
+            <label>Setor ou motivo (opcional)
+              <input name="note" maxlength="120" placeholder="Ex.: Estoquista da loja 2">
+            </label>
+            <label>Senha
+              <input name="password" type="password" data-password autocomplete="new-password">
+            </label>
+            <label>Confirmar senha
+              <input name="confirm" type="password" data-password autocomplete="new-password">
+            </label>
+          </div>
+          <p class="hint">Escolha a senha agora. Ela só vale depois que um administrador aprovar. Mínimo de 8 caracteres, com letras e números.</p>
+
+          <div class="check-row">
+            <label class="check"><input type="checkbox" data-toggle-password> Mostrar senha</label>
+          </div>
+
+          <p class="form-msg error hidden" role="alert"></p>
+          <button class="button primary block" type="submit">Enviar solicitação</button>
+        </form>
+
+        <!-- ---------- Solicitação enviada ---------- -->
+        <div id="request-done" class="hidden">
+          <p class="form-msg ok">Solicitação enviada! Quando um administrador aprovar, você poderá entrar com o e-mail e a senha que acabou de cadastrar.</p>
+          <button class="button ghost block" type="button" id="back-to-login">Voltar para Entrar</button>
+        </div>
+
+        <!-- ---------- Configuração inicial ---------- -->
+        <form id="setup-form" class="hidden" novalidate>
           <div class="form-grid">
             <label>Nome completo
               <input name="name" autocomplete="name" maxlength="60" placeholder="Ex.: Maria Souza">
@@ -94,10 +129,10 @@
           </div>
 
           <p class="form-msg error hidden" role="alert"></p>
-          <button class="button primary block" type="submit">Criar conta</button>
+          <button class="button primary block" type="submit">Criar administrador</button>
         </form>
 
-        <p class="auth-note">Demonstração: as contas ficam salvas só neste navegador e não há recuperação de senha.</p>
+        <p class="auth-note">Demonstração: contas e solicitações ficam salvas só neste navegador e não há recuperação de senha.</p>
       </div>
     </section>
   </main>
@@ -108,28 +143,40 @@
 
       const $ = id => document.getElementById(id);
 
-      const forms = { login: $('login-form'), register: $('register-form') };
-      const tabs = { login: $('tab-login'), register: $('tab-register') };
+      const forms = { login: $('login-form'), request: $('request-form'), setup: $('setup-form') };
+      const tabs = { login: $('tab-login'), request: $('tab-request') };
 
       const texts = {
         login: ['Bem-vindo de volta', 'Entre com seu e-mail e senha para acessar o painel.'],
-        register: ['Crie sua conta', 'Cadastre-se para registrar as movimentações com o seu nome.']
+        request: ['Solicite seu acesso', 'Envie seus dados. Um administrador vai analisar e liberar o acesso.'],
+        setup: ['Configuração inicial', 'Crie a conta de administrador para começar a usar o StockLab.']
       };
 
       function showMode(mode) {
         for (const key of Object.keys(forms)) {
           forms[key].classList.toggle('hidden', key !== mode);
+        }
+
+        for (const key of Object.keys(tabs)) {
           tabs[key].setAttribute('aria-selected', String(key === mode));
         }
 
+        $('request-done').classList.add('hidden');
+        $('auth-tabs').classList.toggle('hidden', mode === 'setup');
+        $('first-access').classList.toggle('hidden', mode !== 'setup');
         $('auth-title').textContent = texts[mode][0];
         $('auth-sub').textContent = texts[mode][1];
       }
 
-      async function handle(form, action) {
+      async function handle(form, action, onSuccess) {
         const error = form.querySelector('.form-msg');
         const button = form.querySelector('button[type="submit"]');
         const label = button.textContent;
+
+        const restore = () => {
+          button.disabled = false;
+          button.textContent = label;
+        };
 
         error.classList.add('hidden');
         button.disabled = true;
@@ -137,18 +184,31 @@
 
         try {
           await action(new FormData(form));
-          location.replace('index.html');
+
+          if (onSuccess) {
+            onSuccess();
+            restore();
+          }
+          else {
+            location.replace('index.html');
+          }
         }
         catch (e) {
           error.textContent = e.message || 'Não foi possível concluir. Tente novamente.';
           error.classList.remove('hidden');
-          button.disabled = false;
-          button.textContent = label;
+          restore();
+        }
+      }
+
+      function checkConfirmation(data) {
+        if (data.get('password') !== data.get('confirm')) {
+          throw new Error('A confirmação não confere com a senha.');
         }
       }
 
       tabs.login.addEventListener('click', () => showMode('login'));
-      tabs.register.addEventListener('click', () => showMode('register'));
+      tabs.request.addEventListener('click', () => showMode('request'));
+      $('back-to-login').addEventListener('click', () => showMode('login'));
 
       forms.login.addEventListener('submit', event => {
         event.preventDefault();
@@ -160,15 +220,34 @@
         }));
       });
 
-      forms.register.addEventListener('submit', event => {
+      forms.request.addEventListener('submit', event => {
         event.preventDefault();
 
-        handle(forms.register, data => {
-          if (data.get('password') !== data.get('confirm')) {
-            throw new Error('A confirmação não confere com a senha.');
-          }
+        handle(forms.request, data => {
+          checkConfirmation(data);
 
-          return Auth.signUp({
+          return Auth.requestAccount({
+            name: data.get('name'),
+            email: data.get('email'),
+            password: data.get('password'),
+            note: data.get('note')
+          });
+        }, () => {
+          forms.request.reset();
+          forms.request.classList.add('hidden');
+          $('request-done').classList.remove('hidden');
+          $('auth-title').textContent = 'Solicitação enviada';
+          $('auth-sub').textContent = 'Avise o administrador para que ele analise o seu pedido.';
+        });
+      });
+
+      forms.setup.addEventListener('submit', event => {
+        event.preventDefault();
+
+        handle(forms.setup, data => {
+          checkConfirmation(data);
+
+          return Auth.createFirstAdmin({
             name: data.get('name'),
             email: data.get('email'),
             password: data.get('password'),
@@ -185,10 +264,7 @@
         });
       }
 
-      if (!Auth.hasUsers()) {
-        $('first-access').classList.remove('hidden');
-        showMode('register');
-      }
+      showMode(Auth.hasUsers() ? 'login' : 'setup');
     })();
   </script>
 </body>

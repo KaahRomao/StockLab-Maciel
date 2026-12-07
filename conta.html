@@ -34,6 +34,7 @@
         <a class="nav-link" href="#perfil"><span>☺</span> Perfil</a>
         <a class="nav-link" href="#seguranca"><span>◈</span> Segurança</a>
         <a class="nav-link" href="#sessao"><span>⇄</span> Sessão</a>
+        <a class="nav-link hidden" id="nav-requests" href="#solicitacoes"><span>✉</span> Solicitações <b class="nav-badge hidden" id="requests-badge">0</b></a>
         <a class="nav-link" href="#excluir"><span>✕</span> Excluir conta</a>
       </nav>
 
@@ -148,6 +149,17 @@
             </div>
           </section>
 
+          <!-- ---------- Solicitações de acesso (só administradores) ---------- -->
+          <section class="panel hidden" id="solicitacoes">
+            <div class="panel-head">
+              <div>
+                <h2>Solicitações de acesso</h2>
+                <p>Aprove ou recuse quem pediu acesso ao StockLab neste navegador.</p>
+              </div>
+            </div>
+            <div class="panel-body" id="requests-body"></div>
+          </section>
+
           <!-- ---------- Excluir conta ---------- -->
           <section class="panel danger-zone" id="excluir">
             <div class="panel-head">
@@ -199,7 +211,8 @@
       function showUser() {
         $('profile-name').value = user.name;
         $('profile-email').value = user.email;
-        $('member-since').textContent = 'Conta criada em ' + new Date(user.createdAt).toLocaleDateString('pt-BR') + '.';
+        $('member-since').textContent = 'Conta criada em ' + new Date(user.createdAt).toLocaleDateString('pt-BR')
+          + '. Perfil: ' + (user.isAdmin ? 'administrador' : 'usuário') + '.';
         $('session-info').textContent = 'Conectado como ' + user.email + '.';
         $('remember').checked = user.remember;
         $('user-avatar').textContent = Auth.initials(user.name);
@@ -285,6 +298,103 @@
             input.type = box.checked ? 'text' : 'password';
           }
         });
+      }
+
+      /* ---------- Solicitações de acesso (administradores) ---------- */
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+
+        return node;
+      }
+
+      function act(fn, success) {
+        try {
+          fn();
+          notify(success);
+        }
+        catch (e) {
+          notify(e.message || 'Não foi possível concluir.');
+        }
+
+        renderRequests();
+      }
+
+      function requestItem(request) {
+        const pending = request.status === 'pending';
+        const item = el('div', 'request-item');
+        const info = el('div', 'request-info');
+        const actions = el('div', 'request-actions');
+
+        info.append(
+          el('div', 'request-name', request.name),
+          el('div', 'request-meta', request.email + ' · ' + new Date(request.createdAt).toLocaleDateString('pt-BR'))
+        );
+
+        if (request.note) info.append(el('div', 'request-note', request.note));
+
+        if (pending) {
+          const role = el('select');
+          role.setAttribute('aria-label', 'Perfil de ' + request.name);
+          role.append(new Option('Usuário', 'user'), new Option('Administrador', 'admin'));
+
+          const approve = el('button', 'button primary compact', 'Aprovar');
+          approve.type = 'button';
+          approve.addEventListener('click', () => act(() => Auth.approveRequest(request.id, role.value), 'Acesso aprovado.'));
+
+          const reject = el('button', 'button ghost compact', 'Recusar');
+          reject.type = 'button';
+          reject.addEventListener('click', () => act(() => Auth.rejectRequest(request.id), 'Solicitação recusada.'));
+
+          actions.append(role, approve, reject);
+        }
+        else {
+          const remove = el('button', 'button ghost compact', 'Remover registro');
+          remove.type = 'button';
+          remove.addEventListener('click', () => act(() => Auth.removeRequest(request.id), 'Registro removido.'));
+
+          actions.append(remove);
+        }
+
+        item.append(info, actions);
+
+        return item;
+      }
+
+      function renderRequests() {
+        if (!user.isAdmin) return;
+
+        const all = Auth.listRequests();
+        const pending = all.filter(r => r.status === 'pending');
+        const rejected = all.filter(r => r.status === 'rejected');
+        const body = $('requests-body');
+
+        body.replaceChildren();
+
+        body.append(el('p', 'request-group', 'Em análise (' + pending.length + ')'));
+
+        if (pending.length) body.append(...pending.map(requestItem));
+        else body.append(el('p', 'empty-state', 'Nenhuma solicitação em análise.'));
+
+        if (rejected.length) {
+          body.append(el('p', 'request-group', 'Recusadas (' + rejected.length + ')'));
+          body.append(...rejected.map(requestItem));
+        }
+
+        $('requests-badge').textContent = pending.length;
+        $('requests-badge').classList.toggle('hidden', !pending.length);
+
+        const avatar = $('user-avatar');
+        avatar.style.boxShadow = pending.length ? '0 0 0 3px #f5b942' : '';
+      }
+
+      if (user.isAdmin) {
+        $('solicitacoes').classList.remove('hidden');
+        $('nav-requests').classList.remove('hidden');
+        renderRequests();
       }
 
       showUser();

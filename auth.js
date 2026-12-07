@@ -1,10 +1,11 @@
 /* StockLab v1.5 - autenticação local.
-   Demonstração: contas e sessão ficam só neste navegador (localStorage e sessionStorage).
+   Demonstração: contas, solicitações e sessão ficam só neste navegador (localStorage e sessionStorage).
    Isto organiza o acesso, mas não substitui um login com servidor. */
 (() => {
   'use strict';
 
   const USERS_KEY = 'stocklab.users.v1';
+  const REQUESTS_KEY = 'stocklab.requests.v1';
   const SESSION_KEY = 'stocklab.session.v1';
   const FAILS_KEY = 'stocklab.auth.fails.v1';
 
@@ -46,12 +47,35 @@
     }
   };
 
-  const loadUsers = () => {
-    const users = read('localStorage', USERS_KEY, []);
-    return Array.isArray(users) ? users : [];
+  const saveUsers = users => write('localStorage', USERS_KEY, users);
+
+  function loadUsers() {
+    const stored = read('localStorage', USERS_KEY, []);
+    const users = Array.isArray(stored) ? stored : [];
+
+    /* Contas criadas antes dos perfis: a primeira vira administradora. */
+    if (users.length && !users.some(u => u.role)) {
+      const migrated = users.map((u, i) => ({ ...u, role: i === 0 ? 'admin' : 'user' }));
+
+      try {
+        saveUsers(migrated);
+      }
+      catch {
+        /* sem gravação: usa a migração só nesta leitura */
+      }
+
+      return migrated;
+    }
+
+    return users;
+  }
+
+  const loadRequests = () => {
+    const stored = read('localStorage', REQUESTS_KEY, []);
+    return Array.isArray(stored) ? stored : [];
   };
 
-  const saveUsers = users => write('localStorage', USERS_KEY, users);
+  const saveRequests = requests => write('localStorage', REQUESTS_KEY, requests);
 
   /* ---------- Senhas ---------- */
 
@@ -79,7 +103,7 @@
 
   /* ---------- Validações ---------- */
 
-  const cleanName = value => String(value ?? '').trim().replace(/\s+/g, ' ');
+  const cleanText = value => String(value ?? '').trim().replace(/\s+/g, ' ');
 
   const cleanEmail = value => String(value ?? '').trim().toLowerCase();
 
@@ -141,6 +165,8 @@
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role ?? 'user',
+    isAdmin: user.role === 'admin',
     createdAt: user.createdAt,
     remember: Boolean(session?.remember)
   });
@@ -164,6 +190,13 @@
     return record;
   }
 
+  function requireAdmin() {
+    const record = requireRecord();
+    if (record.role !== 'admin') throw new Error('Apenas administradores podem fazer isso.');
+
+    return record;
+  }
+
   async function verifyPassword(record, password) {
     assertNotLocked();
 
@@ -175,22 +208,20 @@
     return ok;
   }
 
-  /* ---------- Ações da conta ---------- */
+  /* ---------- Acesso: configuração inicial, solicitação e entrada ---------- */
 
-  async function signUp({ name, email, password, remember }) {
-    name = cleanName(name);
+  async function createFirstAdmin({ name, email, password, remember }) {
+    if (loadUsers().length) {
+      throw new Error('A configuração inicial já foi feita. Solicite acesso a um administrador.');
+    }
+
+    name = cleanText(name);
     email = cleanEmail(email);
     password = String(password ?? '');
 
     checkName(name);
     checkEmail(email);
     checkPassword(password);
-
-    const users = loadUsers();
-
-    if (users.some(u => u.email === email)) {
-      throw new Error('Já existe uma conta com este e-mail.');
-    }
 
     const salt = randomHex(16);
     const user = {
@@ -199,13 +230,54 @@
       email,
       salt,
       hash: await hashPassword(password, salt),
+      role: 'admin',
       createdAt: new Date().toISOString()
     };
 
-    saveUsers([...users, user]);
+    saveUsers([user]);
     startSession(user.id, remember);
 
     return toPublic(user, readSession());
+  }
+
+  async function requestAccount({ name, email, password, note }) {
+    if (!loadUsers().length) {
+      throw new Error('Ainda não há administrador. Faça primeiro a configuração inicial.');
+    }
+
+    name = cleanText(name);
+    email = cleanEmail(email);
+    password = String(password ?? '');
+    note = cleanText(note).slice(0, 120);
+
+    checkName(name);
+    checkEmail(email);
+    checkPassword(password);
+
+    if (loadUsers().some(u => u.email === email)) {
+      throw new Error('Já existe uma conta com este e-mail. Use a aba Entrar.');
+    }
+
+    const requests = loadRequests();
+
+    if (requests.some(r => r.email === email && r.status === 'pending')) {
+      throw new Error('Já existe uma solicitação em análise para este e-mail.');
+    }
+
+    const salt = randomHex(16);
+    const request = {
+      id: randomHex(8),
+      name,
+      email,
+      note,
+      salt,
+      hash: await hashPassword(password, salt),
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    };
+
+    /* Uma nova solicitação substitui uma anterior que tenha sido recusada. */
+    saveRequests([...requests.filter(r => r.email !== email), request]);
   }
 
   async function signIn({ email, password, remember }) {
@@ -217,6 +289,18 @@
     assertNotLocked();
 
     const user = loadUsers().find(u => u.email === email);
+
+    /* Só revela o andamento da solicitação a quem acertou a senha cadastrada nela. */
+    if (!user) {
+      const request = loadRequests().find(r => r.email === email);
+
+      if (request && await hashPassword(password, request.salt) === request.hash) {
+        throw new Error(request.status === 'pending'
+          ? 'Sua solicitação ainda está em análise. Aguarde a aprovação de um administrador.'
+          : 'Sua solicitação de acesso foi recusada. Procure um administrador.');
+      }
+    }
+
     const hash = await hashPassword(password, user ? user.salt : DUMMY_SALT);
 
     if (!user || hash !== user.hash) {
@@ -232,10 +316,74 @@
 
   const signOut = () => endSession();
 
+  /* ---------- Administração das solicitações ---------- */
+
+  function listRequests() {
+    requireAdmin();
+
+    return loadRequests()
+      .map(({ id, name, email, note, status, createdAt }) => ({ id, name, email, note, status, createdAt }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  function pendingCount() {
+    return current()?.isAdmin
+      ? loadRequests().filter(r => r.status === 'pending').length
+      : 0;
+  }
+
+  function approveRequest(id, role = 'user') {
+    requireAdmin();
+
+    const requests = loadRequests();
+    const request = requests.find(r => r.id === id && r.status === 'pending');
+
+    if (!request) throw new Error('Solicitação não encontrada.');
+
+    const users = loadUsers();
+
+    if (users.some(u => u.email === request.email)) {
+      throw new Error('Já existe uma conta com este e-mail.');
+    }
+
+    saveUsers([...users, {
+      id: randomHex(8),
+      name: request.name,
+      email: request.email,
+      salt: request.salt,
+      hash: request.hash,
+      role: role === 'admin' ? 'admin' : 'user',
+      createdAt: new Date().toISOString()
+    }]);
+
+    saveRequests(requests.filter(r => r.id !== id));
+  }
+
+  function rejectRequest(id) {
+    requireAdmin();
+
+    const requests = loadRequests();
+
+    if (!requests.some(r => r.id === id && r.status === 'pending')) {
+      throw new Error('Solicitação não encontrada.');
+    }
+
+    saveRequests(requests.map(r => r.id === id
+      ? { ...r, status: 'rejected', decidedAt: new Date().toISOString() }
+      : r));
+  }
+
+  function removeRequest(id) {
+    requireAdmin();
+    saveRequests(loadRequests().filter(r => r.id !== id));
+  }
+
+  /* ---------- Ações da própria conta ---------- */
+
   function updateProfile({ name, email }) {
     const record = requireRecord();
 
-    name = cleanName(name);
+    name = cleanText(name);
     email = cleanEmail(email);
 
     checkName(name);
@@ -245,6 +393,10 @@
 
     if (users.some(u => u.id !== record.id && u.email === email)) {
       throw new Error('Já existe uma conta com este e-mail.');
+    }
+
+    if (loadRequests().some(r => r.email === email && r.status === 'pending')) {
+      throw new Error('Este e-mail tem uma solicitação de acesso em análise.');
     }
 
     saveUsers(users.map(u => u.id === record.id ? { ...u, name, email } : u));
@@ -280,6 +432,10 @@
   async function deleteAccount({ password }) {
     const record = requireRecord();
 
+    if (record.role === 'admin' && loadUsers().filter(u => u.role === 'admin').length === 1) {
+      throw new Error('Esta é a única conta de administrador e não pode ser excluída.');
+    }
+
     if (!await verifyPassword(record, password)) {
       throw new Error('Senha incorreta.');
     }
@@ -295,7 +451,7 @@
   }
 
   const initials = name => {
-    const parts = cleanName(name).split(' ').filter(Boolean);
+    const parts = cleanText(name).split(' ').filter(Boolean);
     if (!parts.length) return '?';
 
     const first = parts[0][0];
@@ -308,9 +464,15 @@
     MIN_PASSWORD,
     hasUsers: () => loadUsers().length > 0,
     current,
-    signUp,
+    createFirstAdmin,
+    requestAccount,
     signIn,
     signOut,
+    listRequests,
+    pendingCount,
+    approveRequest,
+    rejectRequest,
+    removeRequest,
     updateProfile,
     changePassword,
     deleteAccount,
@@ -334,8 +496,13 @@
     const logout = document.getElementById('logout-btn');
 
     if (avatar && user) {
+      const pending = pendingCount();
+
       avatar.textContent = initials(user.name);
-      avatar.title = `${user.name} (${user.email})`;
+      avatar.title = `${user.name} (${user.email})`
+        + (pending ? ` · ${pending} solicitação(ões) de acesso em análise` : '');
+
+      if (pending) avatar.style.boxShadow = '0 0 0 3px #f5b942';
     }
 
     if (logout) {
