@@ -1,26 +1,35 @@
-STOCKLAB - VERSAO 1.4 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
+STOCKLAB 1.5 | SISTEMA FICTÍCIO DE GESTÃO DE ESTOQUE
 
-1) Extraia todo o arquivo ZIP para uma pasta no computador.
-2) Abra o arquivo index.html no navegador Google Chrome ou Microsoft Edge.
-3) Explore as paginas Visao geral, Produtos, Movimentacoes e Sobre o sistema.
-4) Caso precise reiniciar as informacoes, clique em "Restaurar dados".
-5) Os registros ficam apenas no navegador utilizado; nao ha servidor ou banco externo.
+EXECUÇÃO LOCAL
+1. Extraia o ZIP e abra a pasta do projeto em um terminal.
+2. Com Node.js 18 ou superior e npm instalados, execute npm start.
+   O projeto usa apenas os módulos do Node.js. Pode ir direto para npm start.
+3. No Chrome ou Edge, acesse http://127.0.0.1:3000.
+4. No primeiro acesso, crie um administrador com dados fictícios.
+   Para experimentar os demais acessos, use Solicitar acesso na tela de login
+   e aprove o cadastro com o administrador em Minha conta.
+5. Para encerrar o servidor, pressione Ctrl+C no terminal.
+
+Se a porta 3000 estiver ocupada, encerre o programa que a utiliza ou defina
+a variável de ambiente PORT com outra porta. Abra o endereço mostrado no
+terminal. Cada combinação de endereço e porta tem seu próprio armazenamento
+no navegador.
 
 SOBRE O PROJETO
-O sistema foi recebido de uma empresa anterior. A equipe atual devera compreender
-as funcionalidades existentes e elaborar um PLANO DE EVOLUCAO DO SOFTWARE.
-O objetivo NAO e desenvolver casos de teste formais nesta atividade.
+O StockLab demonstra cadastro de produtos, controle de entradas e saídas,
+alertas de reposição e configuração de conta. Os produtos, as movimentações
+e as contas são gravados no navegador. O servidor entrega os arquivos da
+interface. Use dados fictícios nesta demonstração.
+
+ESTOQUE MÍNIMO
+A coluna Estoque mínimo mostra o limite do produto. O painel inclui todo item
+zerado e todo item com saldo menor que seu mínimo. Com saldo igual ao mínimo
+e maior que zero, o item fica disponível.
 
 ARQUIVOS
-index.html - estrutura da interface
-styles.css - aparencia das telas
-app.js - regras da aplicacao e armazenamento local
-Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
-
-AMBIENTE
-Pode abrir diretamente no navegador, sem instalar Node, banco de dados ou Docker.
-Em navegadores que restringem armazenamento local em arquivos, a turma pode
-utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
-
-AVISO
-Software demonstrativo, sem autenticacao e sem backend; nao usar para dados reais.
+server.js - servidor HTTP local
+index.html e styles.css - interface do estoque
+login.html, conta.html e auth.css - telas de acesso e de conta
+app.js - regras de estoque e movimentações
+auth.js - regras e armazenamento local de acesso
+Roteiro_Alunos_StockLab.pdf - orientações da atividade original

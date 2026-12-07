@@ -114,9 +114,12 @@
     render();
   }
 
+  const minimumStock = p => p?.min ?? 5;
+  const needsRestock = p => p.stock === 0 || p.stock < minimumStock(p);
+
   const status = p => p.stock === 0
     ? ['Sem estoque', 'zero']
-    : p.stock < (p.min ?? 5)
+    : needsRestock(p)
       ? ['Estoque baixo', 'low']
       : ['Disponível', 'good'];
 
@@ -126,18 +129,17 @@
     $('metric-products').textContent = number(data.products.length);
     $('metric-units').textContent    = number(data.products.reduce((sum, p) => sum + p.stock, 0));
     $('metric-value').textContent    = money( data.products.reduce((sum,p)=>sum+p.price*p.stock,0));
-    $('metric-alerts').textContent   = number(data.products.filter(p => p.stock < (p.min ?? 5)).length);
-
     const low = data.products
-      .filter(p => p.stock < (p.min ?? 5))
+      .filter(needsRestock)
       .sort((a, b) => a.stock - b.stock);
+    $('metric-alerts').textContent = number(low.length);
 
     $('low-stock-list').innerHTML = low.length
       ? low.map(p => `
           <div class="item-row">
             <div>
               <div class="item-name">${escape(p.name)}</div>
-              <div class="item-sub">${escape(p.sku)} · ${escape(p.category)}</div>
+              <div class="item-sub">${escape(p.sku)} · ${escape(p.category)} · Mínimo: ${number(minimumStock(p))}</div>
             </div>
             <span class="qty-tag">${number(p.stock)} unidade(s)</span>
           </div>`).join('')
@@ -187,6 +189,7 @@
               <td>${escape(p.category)}</td>
               <td>${money(p.price)}</td>
               <td>${number(p.stock)}</td>
+              <td>${number(minimumStock(p))}</td>
               <td><span class="state-badge ${c}">${s}</span></td>
               <td>
                 <div class="table-actions">
@@ -196,7 +199,7 @@
               </td>
             </tr>`;
         }).join('')
-      : '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
+      : '<tr><td colspan="7" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
   }
 
     function filteredMovements() {
@@ -238,7 +241,7 @@
     $('input-category').value   = p?.category ?? 'Informática';
     $('input-price').value      = p?.price ?? '';
     $('input-stock').value      = p?.stock ?? '';
-    $('input-min').value        = p?.min ?? 5;
+    $('input-min').value        = minimumStock(p);
 
     $('product-dialog').showModal();
   }
